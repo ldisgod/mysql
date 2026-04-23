@@ -32,6 +32,9 @@ func Init(cfg Config, l Logger) {
 }
 
 func DB() *gorm.DB {
+	if defaultClient == nil {
+		panic("mysqlkit: not initialized, call Init() first")
+	}
 	return defaultClient.DB
 }
 
