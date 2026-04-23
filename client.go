@@ -39,24 +39,29 @@ func DB() *gorm.DB {
 }
 
 func New(cfg Config, l Logger) (*Client, error) {
-	if cfg.Charset == "" {
-		cfg.Charset = "utf8mb4"
-	}
-
-	dsnCfg := gomysql.Config{
-		User:                 cfg.User,
-		Passwd:               cfg.Password,
-		Net:                  "tcp",
-		Addr:                 fmt.Sprintf("%s:%s", cfg.Host, cfg.Port),
-		DBName:               cfg.DB,
-		ParseTime:            true,
-		Loc:                  time.Local,
-		CheckConnLiveness:    true,
-		Params:               map[string]string{"charset": cfg.Charset},
-		AllowNativePasswords: true,
-		Timeout:              cfg.Timeout,
-		WriteTimeout:         cfg.WriteTimeout,
-		ReadTimeout:          cfg.ReadTimeout,
+	var dsn string
+	if cfg.DSN != "" {
+		dsn = cfg.DSN
+	} else {
+		if cfg.Charset == "" {
+			cfg.Charset = "utf8mb4"
+		}
+		dsnCfg := gomysql.Config{
+			User:                 cfg.User,
+			Passwd:               cfg.Password,
+			Net:                  "tcp",
+			Addr:                 fmt.Sprintf("%s:%s", cfg.Host, cfg.Port),
+			DBName:               cfg.DB,
+			ParseTime:            true,
+			Loc:                  time.Local,
+			CheckConnLiveness:    true,
+			Params:               map[string]string{"charset": cfg.Charset},
+			AllowNativePasswords: true,
+			Timeout:              cfg.Timeout,
+			WriteTimeout:         cfg.WriteTimeout,
+			ReadTimeout:          cfg.ReadTimeout,
+		}
+		dsn = dsnCfg.FormatDSN()
 	}
 
 	var gormLog logger.Interface
@@ -64,7 +69,7 @@ func New(cfg Config, l Logger) (*Client, error) {
 		gormLog = &gormLogger{logger: l}
 	}
 
-	db, err := gorm.Open(mysqldriver.Open(dsnCfg.FormatDSN()), &gorm.Config{
+	db, err := gorm.Open(mysqldriver.Open(dsn), &gorm.Config{
 		PrepareStmt:              true,
 		DisableNestedTransaction: true,
 		SkipDefaultTransaction:   true,
